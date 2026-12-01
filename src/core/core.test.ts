@@ -164,3 +164,20 @@ describe('units', () => {
     expect(formatDistance(360, 'metric')).toBe('9.14 m');
   });
 });
+
+describe('trajectory follows the chosen zero', () => {
+  it('bullet meets every sight at the zero distance, for any zero', async () => {
+    const { starterProfiles, AMMO_PRESETS } = await import('../data/defaults');
+    const { trajectory, ballisticOf } = await import('./profileCalc');
+    for (const pr of starterProfiles()) {
+      const b = ballisticOf(AMMO_PRESETS.find((a) => a.name === pr.ammoName) ?? AMMO_PRESETS[0]!);
+      const at10 = trajectory(pr.sights, b, 360, [360, 900, 1800]);
+      const at25 = trajectory(pr.sights, b, 900, [360, 900, 1800]);
+      for (const s of pr.sights.filter((q) => q.kind === 'optic' || q.laserMode === 'convergent')) {
+        expect(Math.abs(at10[0]!.vs[s.id]!.y)).toBeLessThan(0.01);
+        expect(Math.abs(at25[1]!.vs[s.id]!.y)).toBeLessThan(0.01);
+        expect(Math.abs(at10[2]!.vs[s.id]!.y - at25[2]!.vs[s.id]!.y)).toBeGreaterThan(0.1);
+      }
+    }
+  });
+});
