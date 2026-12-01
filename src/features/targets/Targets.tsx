@@ -10,6 +10,7 @@ import { layoutsToPdf } from '../../pdf/renderPdf';
 import { SvgLayout } from '../../pdf/SvgLayout';
 import { Banner, Button, Card, Field, Modal, NumberInput, QuickButtons, Segmented, download, Empty, inArtifact } from '../../ui/kit';
 import { checklistLines, type CustomItems } from '../checklist/items';
+import { AmmoEditor, newAmmo } from '../profiles/Profiles';
 import { getPrintScale, scaleOk, setPrintScale } from './printScale';
 
 type Mode = 'single' | 'multi' | 'dryfire';
@@ -49,6 +50,7 @@ export function TargetsTab() {
   const [distanceIn, setDistance] = useState(active?.setup.boreSightDistanceIn ?? 36);
   const [zeroIn, setZero] = useState(active?.setup.zeroDistanceIn ?? 360);
   const [ammoId, setAmmoId] = useState(active?.ammoId ?? '');
+  const [addingAmmo, setAddingAmmo] = useState(false);
   const [sights, setSights] = useState<Sight[]>(active?.sights ?? []);
   const [include, setInclude] = useState<string[]>(active?.sights.map((s) => s.id) ?? []);
   const [size, setSize] = useState<PageSize>(() => ls.get<PageSize>('zk:pageSize', 'letter'));
@@ -62,7 +64,8 @@ export function TargetsTab() {
     if (!active) return;
     setDistance(active.setup.boreSightDistanceIn); setZero(active.setup.zeroDistanceIn); setAmmoId(active.ammoId);
     setSights(active.sights); setInclude(active.sights.map((s) => s.id));
-  }, [active]);
+    // Reset only when the user switches profile, not on every data refresh (e.g. after adding ammo).
+  }, [active?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => ls.set('zk:pageSize', size), [size]);
 
   const ammoSel = ammo.find((a) => a.id === ammoId) ?? activeAmmo;
@@ -116,7 +119,8 @@ export function TargetsTab() {
               <Field label="Zero distance (where you will shoot)"><NumberInput value={zeroIn} min={0.01} {...dist} onChange={(v) => v && setZero(v)} /></Field>
               <QuickButtons label="Zero distance presets" values={quickDist(units, [30, 45, 75, 150])} onPick={setZero} />
             </> : <p className="text-sm text-ink-400">4-in-1: set the four zero distances under Printable target.</p>}
-            <Field label="Ammo"><select value={ammoId} onChange={(e) => setAmmoId(e.target.value)}>{ammo.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></Field>
+            <Field label="Ammo"><select value={ammoId} onChange={(e) => (e.target.value === '__new__' ? setAddingAmmo(true) : setAmmoId(e.target.value))}>{ammo.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}<option value="__new__">+ Add new ammo…</option></select></Field>
+            {addingAmmo && <AmmoEditor initial={newAmmo(user.id)} onClose={() => setAddingAmmo(false)} onSaved={(a) => setAmmoId(a.id)} />}
           </div>
         </Card>
         <Card title="Sights on this target">

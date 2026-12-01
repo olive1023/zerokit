@@ -79,10 +79,12 @@ export function ProfileEditor({ initial, onClose }: { initial: Profile; onClose:
   );
 }
 
-function AmmoEditor({ initial, onClose }: { initial: AmmoLoad; onClose: () => void }) {
+export const newAmmo = (userId: string): AmmoLoad => ({ id: uid(), userId, name: '', caliber: '', bulletDiameterIn: 0.355, bulletWeightGr: 124, muzzleVelocityFps: 1150, bcG1: 0.15, gravity: true, builtIn: false });
+
+export function AmmoEditor({ initial, onClose, onSaved }: { initial: AmmoLoad; onClose: () => void; onSaved?: (a: AmmoLoad) => void }) {
   const { units, refresh } = useApp();
   const [a, setA] = useState(initial);
-  const save = async () => { await store.saveAmmo({ ...a, builtIn: false }); await refresh(); onClose(); };
+  const save = async () => { const saved = { ...a, name: a.name.trim(), builtIn: false }; await store.saveAmmo(saved); await refresh(); onSaved?.(saved); onClose(); };
   return (
     <Modal title={initial.name ? `Edit ${initial.name}` : 'New ammo load'} onClose={onClose}>
       <div className="grid grid-cols-2 gap-3">
@@ -182,7 +184,7 @@ export function ProfilesTab() {
         </div>
         {profiles.length === 0 && <p className="text-sm text-ink-400">No profiles yet. Create one for each gun.</p>}
       </Card>
-      <Card title="Ammo library" actions={<Button small icon={<Plus size={16} />} onClick={() => setEditingAmmo({ id: uid(), userId: user.id, name: '', caliber: '', bulletDiameterIn: 0.355, bulletWeightGr: 124, muzzleVelocityFps: 1150, bcG1: 0.15, gravity: true, builtIn: false })}>New load</Button>}>
+      <Card title="Ammo library" actions={<Button small icon={<Plus size={16} />} onClick={() => setEditingAmmo(newAmmo(user.id))}>New load</Button>}>
         <div className="overflow-x-auto">
           <table className="w-full text-sm num">
             <thead className="text-ink-400 text-xs text-left"><tr><th className="py-1">Name</th><th>Weight</th><th>Velocity</th><th>G1 BC</th><th /></tr></thead>
